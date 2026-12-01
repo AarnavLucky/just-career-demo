@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Just Career · Demo</title>
+  <meta name="description" content="Demo des Paarvergleichs für den Prototyp Just Career. Beispielwerte, keine Datenspeicherung.">
+  <meta name="theme-color" content="#1f5f5b">
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#app" id="skip">Zum Inhalt springen</a>
+  <header class="top no-print">
+    <div class="wrap top-in">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">JC</span>
+        <span class="brand-name">Just Career</span>
+        <span class="pill">Demo</span>
+      </div>
+      <div class="lang" role="group" aria-label="Sprache / Language">
+        <button type="button" data-lang="de" aria-pressed="true">DE</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" class="wrap" tabindex="-1"></main>
+
+  <footer class="wrap foot no-print" id="foot"></footer>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+
+  <script src="ranking.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
