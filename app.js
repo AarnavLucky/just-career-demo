@@ -418,8 +418,9 @@
       </div>`;
     if (animate) {
       live.textContent = t('liveNext', { n: p.n, a: nameOf(a), b: nameOf(b) });
-      const first = app.querySelector('.choice');
-      if (first) first.focus({ preventScroll: true });
+      // Fokus auf die Frage, nicht auf eine Antwort: sonst wirkt eine Karte vorausgewählt.
+      const q = document.getElementById('screen-title');
+      if (q) q.focus({ preventScroll: true });
     }
   }
 
