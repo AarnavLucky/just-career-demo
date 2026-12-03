@@ -152,6 +152,12 @@ input[type="text"]:focus-visible { border-color: var(--primary); outline-offset:
 .pair.enter .choice:last-child { animation-delay: 0.04s; }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
+.pause { margin-top: 26px; text-align: center; padding: 32px 22px; }
+.pause .pause-ico { width: 56px; height: 56px; color: var(--primary); margin-bottom: 8px; }
+.pause .lead { color: var(--ink); font-weight: 600; }
+.pause p:not(.lead) { color: var(--muted); max-width: 46ch; margin-left: auto; margin-right: auto; }
+.pause .btn { margin-top: 8px; min-width: 180px; }
+
 .under-pair { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 12px; }
 .keys { font-size: 14px; color: var(--muted); display: none; }
 

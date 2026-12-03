@@ -112,6 +112,14 @@
       csv: 'Als CSV herunterladen',
       printMeta: 'Just Career · Demo mit Beispielwerten · erstellt am {date}',
       liveNext: 'Paar {n}: {a} oder {b}',
+      pauseThird: 'Ein Drittel geschafft!',
+      pauseTwoThirds: 'Zwei Drittel geschafft!',
+      pauseHalf: 'Halbzeit!',
+      pauseLeftFull: 'Noch {left} Paare.',
+      pauseLeftShort: 'Noch höchstens {left} Fragen.',
+      pauseTextS: 'Kurz durchatmen. Antworte weiter aus dem Bauch heraus, es gibt kein Richtig oder Falsch.',
+      pauseTextE: 'Kurz durchatmen. Entscheiden Sie weiter danach, was für diese Stelle im Moment wirklich zählt.',
+      resume: 'Weiter',
     },
     en: {
       skip: 'Skip to content',
@@ -184,6 +192,14 @@
       csv: 'Download as CSV',
       printMeta: 'Just Career · Demo with example values · created on {date}',
       liveNext: 'Pair {n}: {a} or {b}',
+      pauseThird: 'One third done!',
+      pauseTwoThirds: 'Two thirds done!',
+      pauseHalf: 'Halfway there!',
+      pauseLeftFull: '{left} pairs to go.',
+      pauseLeftShort: 'At most {left} questions to go.',
+      pauseTextS: 'Take a breath. Keep answering from your gut, there are no right or wrong answers.',
+      pauseTextE: 'Take a breath. Keep deciding based on what really matters for this position right now.',
+      resume: 'Continue',
     },
   };
 
@@ -252,6 +268,7 @@
   function startComparison() {
     const ids = shuffle(values().map((v) => v.id));
     state.history = [];
+    state.breaksSeen = [];
     state.startedAt = Date.now();
     state.runId = randomId();
     if (state.mode === 'full') {
@@ -295,13 +312,47 @@
       done = R.shortAnswer(c, winner);
       c.flip = Math.random() < 0.5;
     }
-    if (done) finish();
-    else renderCompare(true);
+    if (done) { finish(); return; }
+    const pause = pauseDue();
+    if (pause) {
+      state.breaksSeen.push(pause);
+      state.pause = pause;
+      go('pause');
+    } else {
+      renderCompare(true);
+    }
+  }
+
+  /* Kurze Pausen gegen Ermüdung: nach einem und zwei Dritteln (vollständig) bzw. zur Halbzeit (verkürzt). */
+  function pauseDue() {
+    const c = state.cmp;
+    let key = null;
+    if (c.kind === 'full') {
+      if (c.i === 15) key = 'third';
+      else if (c.i === 30) key = 'twoThirds';
+    } else if (c.answers.length >= Math.floor(totalQuestions() / 2)) {
+      key = 'half';
+    }
+    return key && !state.breaksSeen.includes(key) ? key : null;
+  }
+
+  function questionsLeft() {
+    const c = state.cmp;
+    if (c.kind === 'full') return c.pairs.length - c.i;
+    let left = 0;
+    for (let k = c.sorted.length; k < c.queue.length; k += 1) left += Math.ceil(Math.log2(k + 1));
+    return left;
+  }
+
+  function resume() {
+    state.screen = 'compare';
+    renderCompare(true);
   }
 
   function undo() {
     if (!state.history.length) return;
     state.cmp = JSON.parse(state.history.pop());
+    state.screen = 'compare';
     renderCompare(true);
   }
 
@@ -334,7 +385,41 @@
     if (state.screen === 'start') renderStart();
     else if (state.screen === 'intro') renderIntro();
     else if (state.screen === 'compare') renderCompare(false);
+    else if (state.screen === 'pause') renderPause();
     else renderResult();
+  }
+
+  function progressBar() {
+    const p = progress();
+    const label = state.cmp.kind === 'full'
+      ? t('progressFull', { n: p.n, t: p.total })
+      : t('progressShort', { n: p.n, t: p.total });
+    const pct = Math.round(p.frac * 100);
+    return { label, pct, html: `
+      <div class="progress-head">
+        <span class="progress-text">${esc(label)}</span>
+        <span class="progress-text">${pct} %</span>
+      </div>
+      <div class="bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>` };
+  }
+
+  function renderPause() {
+    const left = questionsLeft();
+    const leftText = state.cmp.kind === 'full' ? t('pauseLeftFull', { left }) : t('pauseLeftShort', { left });
+    const titleKey = { third: 'pauseThird', twoThirds: 'pauseTwoThirds', half: 'pauseHalf' }[state.pause];
+    app.innerHTML = `
+      ${progressBar().html}
+      <div class="pause card">
+        <svg class="pause-ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="currentColor" opacity="0.12"/><path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h1 id="screen-title" tabindex="-1">${esc(t(titleKey))}</h1>
+        <p class="lead">${esc(leftText)}</p>
+        <p>${esc(rt('pauseText'))}</p>
+        <button type="button" class="btn btn-primary" data-action="resume">${esc(t('resume'))}</button>
+      </div>
+      <div class="under-pair">
+        <button type="button" class="btn-link" data-action="undo">${esc(t('undo'))}</button>
+        <span></span>
+      </div>`;
   }
 
   function renderStart() {
@@ -392,20 +477,13 @@
   function renderCompare(animate) {
     const [a, b] = currentPair();
     const p = progress();
-    const progressLabel = state.cmp.kind === 'full'
-      ? t('progressFull', { n: p.n, t: p.total })
-      : t('progressShort', { n: p.n, t: p.total });
-    const pct = Math.round(p.frac * 100);
+    const bar = progressBar();
     const card = (id) => `
       <button type="button" class="choice" data-action="choose" data-id="${esc(id)}">
         <strong>${esc(nameOf(id))}</strong><span>${esc(descOf(id))}</span>
       </button>`;
     app.innerHTML = `
-      <div class="progress-head">
-        <span class="progress-text">${esc(progressLabel)}</span>
-        <span class="progress-text">${pct} %</span>
-      </div>
-      <div class="bar" role="progressbar" aria-label="${esc(progressLabel)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
+      ${bar.html}
       <h1 id="screen-title" class="question" tabindex="-1">${esc(rt('question'))}</h1>
       <div class="pair${animate ? ' enter' : ''}">
         ${card(a)}
@@ -546,6 +624,7 @@
     else if (action === 'begin') { if (state.consent) startComparison(); }
     else if (action === 'choose') choose(el.dataset.id);
     else if (action === 'undo') undo();
+    else if (action === 'resume') resume();
     else if (action === 'pdf') window.print();
     else if (action === 'restart') {
       Object.assign(state, { role: null, job: '', consent: false, sendResult: false, contactShown: false, cmp: null, result: null, history: [] });
